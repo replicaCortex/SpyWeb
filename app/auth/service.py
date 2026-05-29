@@ -51,6 +51,7 @@ class AuthService:
 
         return access_token, refresh_token
 
+    # message lock
     async def register(self, username: str, email: str, password: str):
         if self.repo.get_user_by_email(email):
             raise HTTPException(409, "Пользователь с таким email уже существует")
