@@ -149,8 +149,13 @@ class AuthService:
             access_token, refresh_token = self._generate_tokens(user)
             return user, access_token, refresh_token
 
-        except httpx.HTTPError:
-            raise HTTPException(400, "Ошибка при авторизации через Яндекс")
+        except httpx.HTTPStatusError as exc:
+            error_details = exc.response.text
+            print(f"❌ ЯНДЕКС ОТКЛОНИЛ ЗАПРОС: {error_details}")
+            raise HTTPException(400, f"Детали от Яндекса: {error_details}")
+        except httpx.RequestError as exc:
+            print(f"❌ ОШИБКА СЕТИ: {exc}")
+            raise HTTPException(400, "Не удалось подключиться к Яндексу")
 
     def forgot_password(self, email: str) -> str:
         user = self.repo.get_user_by_email(email)

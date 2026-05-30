@@ -20,7 +20,6 @@ from app.database import get_db
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
-_oauth_states: set[str] = set()
 
 _401_auth = {
     "description": "Неверные учётные данные или токен",
@@ -163,7 +162,7 @@ def oauth_init(provider: str):
         raise HTTPException(400, "Провайдер не поддерживается")
     # INFO: state
     state = os.urandom(16).hex()
-    _oauth_states.add(state)
+    cache_service.set(f"oauth:state:{state}", "valid", ttl=300)
     url = AuthService.get_yandex_auth_url(state)
     return RedirectResponse(url, status_code=302)
 
@@ -186,10 +185,12 @@ def oauth_callback(
 ):
     if provider != "yandex":
         raise HTTPException(400, "Провайдер не поддерживается")
-    # INFO: callback
-    if state not in _oauth_states:
+
+    # INFO: проверяем state в Redis
+    if not cache_service.get(f"oauth:state:{state}"):
         raise HTTPException(400, "Невалидный state")
-    _oauth_states.discard(state)
+
+    cache_service.delete(f"oauth:state:{state}")
 
     user, access, refresh = svc.handle_yandex_callback(code)
     redirect = RedirectResponse(FRONTEND_URL, status_code=302)
