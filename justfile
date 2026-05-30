@@ -16,8 +16,6 @@ redism:
 redis:
     docker exec -it wp_labs_redis redis-cli -a {{ REDIS_PASSWORD }} 
 
-# --- INFO: DOCKER ---
-
 docker-up:
     docker compose up -d 
 
@@ -30,8 +28,6 @@ docker-build: docker-down
 
 docker-logs-app:
     docker logs -f wp_labs_app
-
-# --- INFO: KUBERNETES ---
 
 k8s-up: k8s-create k8s-build k8s-apply
 

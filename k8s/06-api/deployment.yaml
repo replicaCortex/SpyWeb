@@ -72,16 +72,16 @@ spec:
                   name: api-secret
                   key: JWT_REFRESH_SECRET
 
-            - name: CLIENT_ID
+            - name: YANDEX_CLIENT_ID
               valueFrom:
                 secretKeyRef:
                   name: api-secret
-                  key: CLIENT_ID
-            - name: CLIENT_SECRET
+                  key: YANDEX_CLIENT_ID
+            - name: YANDEX_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: api-secret
-                  key: CLIENT_SECRET
+                  key: YANDEX_CLIENT_SECRET
 
             - name: SMTP_PASS
               valueFrom:

@@ -15,7 +15,6 @@ def get_storage_service():
     return StorageService()
 
 
-# INFO: Валидация MIME-типа и размера
 @router.post("/", status_code=201)
 def upload_file(
     file: UploadFile = File(...),
@@ -46,7 +45,6 @@ def upload_file(
     return {"fileId": str(db_file.id), "message": "Файл успешно загружен"}
 
 
-# INFO: Проверка прав владельца файла
 @router.get("/{file_id}")
 def download_file(
     file_id: str,
@@ -84,7 +82,6 @@ def download_file(
         "Content-Length": str(file_meta["size"]),
     }
 
-    # INFO: Потоковая отдача файла клиенту
     def iterfile():
         try:
             for chunk in minio_response.stream(32 * 1024):
@@ -97,7 +94,6 @@ def download_file(
     )
 
 
-# INFO: Событийная инвалидация кэша
 @router.delete("/{file_id}", status_code=204)
 def delete_file(
     file_id: str,

@@ -27,7 +27,7 @@ class AuthService:
         self.repo = AuthRepository()
 
     def _hash_password(self, password: str, salt: str = None) -> tuple[str, str]:
-        """Хеширует пароль с солью (используем pbkdf2_hmac)"""
+        # INFO: salt
         if not salt:
             salt = os.urandom(16).hex()
         pwd_hash = hashlib.pbkdf2_hmac(
@@ -36,7 +36,7 @@ class AuthService:
         return pwd_hash, salt
 
     def _generate_tokens(self, user) -> tuple[str, str]:
-        """Генерирует пару токенов и сохраняет их в БД (в виде хешей)"""
+        # INFO: tokens
         access_token, jti = create_access_token(str(user.id))
         refresh_token = create_refresh_token(str(user.id))
 
@@ -51,7 +51,6 @@ class AuthService:
 
         return access_token, refresh_token
 
-    # message lock
     async def register(self, username: str, email: str, password: str):
         if self.repo.get_user_by_email(email):
             raise HTTPException(409, "Пользователь с таким email уже существует")
@@ -93,10 +92,8 @@ class AuthService:
         if not user:
             raise HTTPException(401, "Пользователь не найден")
 
-        # Отзываем старый токен
         self.repo.revoke_token(token_record)
 
-        # Генерируем новые
         access_token, new_refresh_token = self._generate_tokens(user)
         return user, access_token, new_refresh_token
 
@@ -106,6 +103,7 @@ class AuthService:
             raise HTTPException(404, "Пользователь не найден")
         return user
 
+    # INFO: logout
     def logout(self, access_token: str):
         token_record = self.repo.find_token_by_access_hash(hash_token(access_token))
         if token_record:
@@ -119,9 +117,8 @@ class AuthService:
         return f"https://oauth.yandex.ru/authorize?response_type=code&client_id={YANDEX_CLIENT_ID}&state={state}"
 
     def handle_yandex_callback(self, code: str) -> tuple:
-        """Обменивает код на токен Яндекса и возвращает токены приложения"""
         try:
-            # 1. Получаем токен от Яндекса
+            # INFO: get yandex token
             token_url = "https://oauth.yandex.ru/token"
             data = {
                 "grant_type": "authorization_code",
@@ -133,7 +130,6 @@ class AuthService:
             response.raise_for_status()
             access_token_yandex = response.json()["access_token"]
 
-            # 2. Получаем инфу о юзере
             user_url = "https://login.yandex.ru/info"
             headers = {"Authorization": f"OAuth {access_token_yandex}"}
             user_response = httpx.get(user_url, headers=headers)
@@ -144,10 +140,8 @@ class AuthService:
             email = user_info.get("default_email")
             username = user_info.get("login")
 
-            # 3. Ищем или создаем юзера в нашей БД
             user = self.repo.get_user_by_yandex_id(yandex_id)
             if not user:
-                # Если с таким email уже есть обычный аккаунт - ошибка
                 if self.repo.get_user_by_email(email):
                     raise HTTPException(409, "Email уже занят другим аккаунтом")
                 user = self.repo.create_oauth_user(username, email, yandex_id)
@@ -159,23 +153,19 @@ class AuthService:
             raise HTTPException(400, "Ошибка при авторизации через Яндекс")
 
     def forgot_password(self, email: str) -> str:
-        """Генерирует токен сброса (без реальной отправки на почту для лабы)"""
         user = self.repo.get_user_by_email(email)
         if not user:
-            return ""  # Не выдаем, что юзера нет (в целях безопасности)
+            return ""
 
-        # Для простоты лабораторной генерируем токен-заглушку
         reset_token = str(uuid.uuid4())
-        # В реальном приложении этот токен сохранится в БД с временем жизни
-        user.salt = reset_token  # Хак для лабы: храним токен в поле salt
+        user.salt = reset_token
         user.save()
         return reset_token
 
     def reset_password(self, token: str, new_password: str):
-        # Находим юзера по токену (который мы временно засунули в salt)
         from app.models import User
 
-        user = User.objects(salt=token, deleted_at=None).first()  # type: ignore
+        user = User.objects(salt=token, deleted_at=None).first()
 
         if not user:
             raise HTTPException(400, "Неверный или просроченный токен")

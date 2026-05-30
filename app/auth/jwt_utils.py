@@ -35,10 +35,12 @@ def verify_refresh_token(token: str) -> dict | None:
         return None
 
 
+# INFO: hash
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+# INFO: create refresh token
 def create_access_token(user_id: int) -> tuple[str, str]:
     jti = str(uuid.uuid4())
     payload = {

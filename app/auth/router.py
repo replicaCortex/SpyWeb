@@ -36,6 +36,7 @@ _409_auth = {
 }
 
 
+# INFO: httponly
 def _set_cookies(response: Response, access: str, refresh: str):
     response.set_cookie("access_token", access, httponly=True, max_age=900)
     response.set_cookie("refresh_token", refresh, httponly=True, max_age=604800)
@@ -95,6 +96,7 @@ def refresh(
     return {"message": "Токены обновлены"}
 
 
+# INFO: whoami
 @router.get("/whoami", response_model=UserProfileResponse)
 def whoami(
     current: dict = Depends(get_current_user), svc: AuthService = Depends(get_service)
@@ -159,6 +161,7 @@ def logout_all(
 def oauth_init(provider: str):
     if provider != "yandex":
         raise HTTPException(400, "Провайдер не поддерживается")
+    # INFO: state
     state = os.urandom(16).hex()
     _oauth_states.add(state)
     url = AuthService.get_yandex_auth_url(state)
@@ -183,6 +186,7 @@ def oauth_callback(
 ):
     if provider != "yandex":
         raise HTTPException(400, "Провайдер не поддерживается")
+    # INFO: callback
     if state not in _oauth_states:
         raise HTTPException(400, "Невалидный state")
     _oauth_states.discard(state)

@@ -56,7 +56,6 @@ class RabbitMQService:
     async def publish_user_registered(self, user_id: str, email: str, username: str):
         exchange = await self.channel.get_exchange("app.events")
 
-        # INFO: rebbit limit
         event_id = f"user_registered_{user_id}"
         payload = {
             "eventId": event_id,
@@ -94,7 +93,6 @@ class RabbitMQService:
                 to_email=payload.get("email"), username=payload.get("displayName")
             )
 
-            # INFO: rabbit limit
             cache_service.set(f"wp:events:processed:{event_id}", "done", ttl=86400)
             cache_service.client.delete(attempt_key)
             await message.ack()

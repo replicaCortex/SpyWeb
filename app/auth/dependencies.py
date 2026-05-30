@@ -8,6 +8,7 @@ from app.cache import cache_service
 cookie_scheme = APIKeyCookie(name="access_token", auto_error=False)
 
 
+# INFO: middleware
 def get_current_user(
     token_from_swagger: str = Depends(cookie_scheme), access_token: str = Cookie(None)
 ) -> dict:

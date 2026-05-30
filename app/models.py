@@ -36,7 +36,6 @@ class TokenRecord(Document):
     created_at = DateTimeField(default=datetime.utcnow)
 
 
-# INFO: Хранение метаданных
 class File(Document):
     meta = {"collection": "files"}
     user = ReferenceField(User, reverse_delete_rule=CASCADE, required=True)

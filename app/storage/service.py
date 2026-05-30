@@ -32,7 +32,6 @@ class StorageService:
         except S3Error as e:
             print(f"Ошибка при проверке/создании бакета MinIO: {e}")
 
-    # INFO: Потоковая загрузка в MinIO
     def upload_file(
         self, stream: BinaryIO, filename: str, mimetype: str, size: int, user_id: str
     ) -> File:
